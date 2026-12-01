@@ -143,22 +143,16 @@ static void draw_tall_row(uint8_t y0, const char *text) {
     }
 }
 
-/*
- * A half without USB waits for the master. The split watchdog reboots it
- * about every 2 s until the master is heard, so a dead TRRS link would keep
- * it on the splash. Give a normal start this long, then say there is no link.
- */
-#define NO_LINK_GRACE 1000
-
 bool oled_task_user(void) {
     static uint32_t splash_start;
     static bool     splash_ready = false;
     static bool     splash_done  = false;
+    /*
+     * A half that has not heard the master stays blank. It can't tell a dead
+     * TRRS link from a computer that is off, so only the master, which knows
+     * the computer is there, shows "no link".
+     */
     if (!is_keyboard_master() && !split_watchdog_check()) {
-        /* Same rows as the splash, which overwrites them once linked. */
-        bool late = timer_read32() > NO_LINK_GRACE;
-        draw_tall_row(48, late ? "no" : "");
-        draw_tall_row(48 + TALL_ROW_HEIGHT, late ? "link" : "");
         return false;
     }
     /* The splash starts on the master at power-up, on the other half once it
